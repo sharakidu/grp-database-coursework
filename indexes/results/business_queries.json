@@ -1,0 +1,187 @@
+[
+  {
+    "query_name": "q1_work_orders",
+    "query": "SELECT w.number, c.name AS customer, s.code AS well, b.name AS crew,\n w.status, w.baseline_end, w.actual_end,\n CASE WHEN w.baseline_end IS NULL THEN NULL ELSE\n round(greatest(0,extract(epoch FROM(coalesce(w.actual_end,'2026-11-03T12:00:00+05:00'::timestamptz)-w.baseline_end))/3600),2) END AS delay_hours\nFROM operational.work_order w\nJOIN operational.customer c ON c.id=w.customer_id\nJOIN operational.well s ON s.id=w.well_id\nLEFT JOIN operational.crew b ON b.id=w.crew_id\nWHERE w.registered_at<='2026-11-03T12:00:00+05:00'::timestamptz AND w.status<>'cancelled'\nORDER BY delay_hours DESC NULLS LAST,w.number",
+    "before": {
+      "median_ms": 1.364,
+      "samples_ms": [
+        1.386,
+        1.312,
+        1.524,
+        1.328,
+        1.461,
+        1.367,
+        1.309,
+        1.364,
+        1.349
+      ],
+      "plan": "Sort",
+      "representative_file": "q1_work_orders_before.json"
+    },
+    "after": {
+      "median_ms": 1.385,
+      "samples_ms": [
+        1.26,
+        1.361,
+        1.385,
+        1.361,
+        1.458,
+        1.465,
+        1.398,
+        1.388,
+        1.327
+      ],
+      "plan": "Sort",
+      "representative_file": "q1_work_orders_after.json"
+    },
+    "same_result": true
+  },
+  {
+    "query_name": "q2_available_resources",
+    "query": "WITH params AS (\n SELECT '2026-10-05 00:00+05'::timestamptz AS t1, '2026-10-06 00:00+05'::timestamptz AS t2\n), free AS (\n SELECT 'crew'::text AS resource_type,c.id,c.code\n FROM operational.crew c CROSS JOIN params p\n WHERE p.t2>p.t1 AND tstzrange(c.active_from,c.active_to,'[)') @> tstzrange(p.t1,p.t2,'[)')\n AND NOT EXISTS (\n  SELECT 1 FROM operational.work_order w\n  WHERE w.crew_id=c.id\n   AND ((w.occupied_start IS NULL AND w.status='planned' AND tstzrange(w.reserved_start,w.reserved_end,'[)') && tstzrange(p.t1,p.t2,'[)'))\n    OR (w.occupied_start IS NOT NULL AND tstzrange(w.occupied_start,w.occupied_end,'[)') && tstzrange(p.t1,p.t2,'[)')))\n )\n UNION ALL\n SELECT 'equipment',e.id,e.inventory_number\n FROM operational.equipment e CROSS JOIN params p\n WHERE e.available AND p.t2>p.t1 AND NOT EXISTS (\n  SELECT 1 FROM operational.equipment_assignment a\n  WHERE a.equipment_id=e.id\n    AND ((a.actual_start IS NULL AND NOT a.released AND tstzrange(a.reserved_start,a.reserved_end,'[)') && tstzrange(p.t1,p.t2,'[)'))\n     OR (a.actual_start IS NOT NULL AND tstzrange(a.actual_start,a.actual_end,'[)') && tstzrange(p.t1,p.t2,'[)')))\n )\n)\nSELECT * FROM free ORDER BY resource_type,id",
+    "before": {
+      "median_ms": 1.454,
+      "samples_ms": [
+        1.53,
+        1.424,
+        1.461,
+        1.444,
+        1.425,
+        1.49,
+        1.477,
+        1.454,
+        1.446
+      ],
+      "plan": "Sort",
+      "representative_file": "q2_available_resources_before.json"
+    },
+    "after": {
+      "median_ms": 1.463,
+      "samples_ms": [
+        1.472,
+        1.463,
+        1.374,
+        1.421,
+        1.456,
+        1.403,
+        1.496,
+        1.506,
+        1.493
+      ],
+      "plan": "Sort",
+      "representative_file": "q2_available_resources_after.json"
+    },
+    "same_result": true
+  },
+  {
+    "query_name": "q3_monthly_utilization",
+    "query": "WITH months AS (\n SELECT m AT TIME ZONE 'Asia/Yekaterinburg' AS month_start,\n least((m+interval '1 month') AT TIME ZONE 'Asia/Yekaterinburg','2026-11-03T12:00:00+05:00'::timestamptz) AS month_end\n FROM generate_series('2025-01-01 00:00:00'::timestamp,date_trunc('month','2026-11-03T12:00:00+05:00'::timestamptz AT TIME ZONE 'Asia/Yekaterinburg'),interval '1 month') m\n), periods AS (\n SELECT c.id,c.code,m.month_start,greatest(m.month_start,c.active_from) AS t1,\n least(m.month_end,coalesce(c.active_to,m.month_end)) AS t2\n FROM operational.crew c CROSS JOIN months m\n WHERE c.active_from<m.month_end AND coalesce(c.active_to,m.month_end)>m.month_start\n)\nSELECT p.code,(p.month_start AT TIME ZONE 'Asia/Yekaterinburg')::date AS month_start,\n round(coalesce(busy.seconds,0)/3600,2) AS occupied_hours,\n round(coalesce(stops.seconds,0)/3600,2) AS downtime_hours,\n round(coalesce(busy.seconds,0)/nullif(extract(epoch FROM(p.t2-p.t1)),0)*100,2) AS calendar_utilization_pct,\n round(coalesce(stops.seconds,0)/nullif(execution.seconds,0)*100,2) AS downtime_pct_of_execution\nFROM periods p\nLEFT JOIN LATERAL (\n SELECT sum(extract(epoch FROM(least(coalesce(w.occupied_end,p.t2),p.t2)-greatest(w.occupied_start,p.t1)))) AS seconds\n FROM operational.work_order w WHERE w.crew_id=p.id AND w.occupied_start<p.t2 AND coalesce(w.occupied_end,p.t2)>p.t1\n) busy ON true\nLEFT JOIN LATERAL (\n SELECT sum(extract(epoch FROM(least(coalesce(w.actual_end,p.t2),p.t2)-greatest(w.actual_start,p.t1)))) AS seconds\n FROM operational.work_order w WHERE w.crew_id=p.id AND w.actual_start<p.t2 AND coalesce(w.actual_end,p.t2)>p.t1\n) execution ON true\nLEFT JOIN LATERAL (\n SELECT sum(extract(epoch FROM(least(coalesce(d.ended_at,p.t2),p.t2)-greatest(d.started_at,p.t1)))) AS seconds\n FROM operational.downtime d JOIN operational.work_order w ON w.id=d.work_order_id\n WHERE w.crew_id=p.id AND d.started_at<p.t2 AND coalesce(d.ended_at,p.t2)>p.t1\n) stops ON true\nORDER BY p.month_start,p.id",
+    "before": {
+      "median_ms": 33.033,
+      "samples_ms": [
+        32.872,
+        33.033,
+        33.581,
+        33.593,
+        32.809,
+        33.53,
+        32.727,
+        33.376,
+        32.877
+      ],
+      "plan": "Sort",
+      "representative_file": "q3_monthly_utilization_before.json"
+    },
+    "after": {
+      "median_ms": 33.298,
+      "samples_ms": [
+        33.298,
+        33.224,
+        32.704,
+        33.384,
+        33.759,
+        33.201,
+        33.753,
+        33.052,
+        33.755
+      ],
+      "plan": "Sort",
+      "representative_file": "q3_monthly_utilization_after.json"
+    },
+    "same_result": true
+  },
+  {
+    "query_name": "q4_material_cost",
+    "query": "SELECT w.number,m.code,m.name,m.unit,\n sum(u.quantity) AS quantity,\n round(sum(u.quantity*u.unit_price),2) AS material_cost_rub\nFROM operational.material_usage u\nJOIN operational.material m ON m.id=u.material_id\nJOIN operational.operation o ON o.id=u.operation_id\nJOIN operational.work_order w ON w.id=o.work_order_id\nGROUP BY w.id,w.number,m.id,m.code,m.name,m.unit\nORDER BY w.number,m.code",
+    "before": {
+      "median_ms": 12.151,
+      "samples_ms": [
+        12.32,
+        11.972,
+        12.151,
+        12.384,
+        12.39,
+        12.035,
+        12.23,
+        12.036,
+        11.824
+      ],
+      "plan": "Aggregate",
+      "representative_file": "q4_material_cost_before.json"
+    },
+    "after": {
+      "median_ms": 12.155,
+      "samples_ms": [
+        12.225,
+        12.367,
+        12.011,
+        12.15,
+        12.579,
+        12.179,
+        12.155,
+        10.825,
+        11.877
+      ],
+      "plan": "Aggregate",
+      "representative_file": "q4_material_cost_after.json"
+    },
+    "same_result": true
+  },
+  {
+    "query_name": "q5_duration_and_crew",
+    "query": "WITH durations AS (\n SELECT w.*,extract(epoch FROM(actual_end-actual_start))/3600 AS hours,\n avg(extract(epoch FROM(actual_end-actual_start))/3600) OVER(PARTITION BY work_type) AS avg_hours\n FROM operational.work_order w WHERE status='accepted'\n)\nSELECT d.number,d.work_type,round(d.hours,2) AS duration_hours,\n round(d.avg_hours,2) AS category_avg_hours,\n b.code,team.foreman,team.headcount\nFROM durations d JOIN operational.crew b ON b.id=d.crew_id\nJOIN LATERAL (\n SELECT count(*) AS headcount,max(e.full_name) FILTER(WHERE m.role='foreman') AS foreman\n FROM operational.crew_membership m JOIN operational.employee e ON e.id=m.employee_id\n WHERE m.crew_id=d.crew_id AND tstzrange(m.valid_from,m.valid_to,'[)') @> d.actual_start\n) team ON true\nWHERE d.hours>d.avg_hours\nORDER BY d.hours-d.avg_hours DESC,d.number",
+    "before": {
+      "median_ms": 4.241,
+      "samples_ms": [
+        4.117,
+        4.268,
+        4.167,
+        4.274,
+        4.241,
+        4.062,
+        4.178,
+        4.332,
+        4.3
+      ],
+      "plan": "Sort",
+      "representative_file": "q5_duration_and_crew_before.json"
+    },
+    "after": {
+      "median_ms": 4.114,
+      "samples_ms": [
+        4.114,
+        4.282,
+        4.081,
+        4.115,
+        3.87,
+        3.969,
+        3.889,
+        4.167,
+        4.233
+      ],
+      "plan": "Sort",
+      "representative_file": "q5_duration_and_crew_after.json"
+    },
+    "same_result": true
+  }
+]

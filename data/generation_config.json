@@ -1,0 +1,8 @@
+{
+  "seed": 20261103,
+  "start_year": 2025,
+  "months": 24,
+  "crews": 6,
+  "orders_per_crew_month": 5,
+  "as_of": "2026-11-03T12:00:00+05:00"
+}

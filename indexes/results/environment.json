@@ -1,0 +1,21 @@
+{
+  "database": "grp_revision_20261104",
+  "version": "PostgreSQL 18.6 (Debian 18.6-1.pgdg13+2) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+  "measured_repeats": 9,
+  "warmups": 1,
+  "cache": "прогретая; перезапуск сервера и сброс кеша не выполнялись",
+  "relations": [
+    {
+      "relname": "material_usage",
+      "bytes": 679936
+    },
+    {
+      "relname": "work_order",
+      "bytes": 188416
+    },
+    {
+      "relname": "operation",
+      "bytes": 548864
+    }
+  ]
+}

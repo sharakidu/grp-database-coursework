@@ -1,0 +1,35 @@
+{
+  "config": {
+    "seed": 20261103,
+    "start_year": 2025,
+    "months": 24,
+    "crews": 6,
+    "orders_per_crew_month": 5,
+    "as_of": "2026-11-03T12:00:00+05:00"
+  },
+  "rows": {
+    "customer": 5,
+    "well": 120,
+    "crew": 6,
+    "employee": 90,
+    "crew_membership": 96,
+    "equipment": 60,
+    "material": 25,
+    "work_order": 720,
+    "operation": 4739,
+    "equipment_assignment": 3524,
+    "material_usage": 8799,
+    "downtime": 148
+  },
+  "statuses": {
+    "accepted": 550,
+    "approved": 18,
+    "cancelled": 30,
+    "completed": 50,
+    "in_progress": 3,
+    "new": 21,
+    "paused": 1,
+    "planned": 15,
+    "terminated": 32
+  }
+}

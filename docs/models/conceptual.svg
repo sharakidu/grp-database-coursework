@@ -27,8 +27,6 @@
 <g id="edge8" class="edge">
 <title>customer&#45;&gt;work_order</title>
 <path fill="none" stroke="#425569" d="M76.15,-167.67C99.43,-159.41 130.31,-148.45 155,-139.69"/>
-<text xml:space="preserve" text-anchor="middle" x="142.17" y="-148.81" font-family="Arial" font-size="10.00">0..*</text>
-<text xml:space="preserve" text-anchor="middle" x="88.98" y="-151.54" font-family="Arial" font-size="10.00">1</text>
 </g>
 <!-- well -->
 <g id="node2" class="node">
@@ -41,8 +39,6 @@
 <g id="edge9" class="edge">
 <title>well&#45;&gt;work_order</title>
 <path fill="none" stroke="#425569" d="M78.48,-124.88C98.98,-124.88 124.8,-124.88 147.09,-124.88"/>
-<text xml:space="preserve" text-anchor="middle" x="130.77" y="-128.98" font-family="Arial" font-size="10.00">0..*</text>
-<text xml:space="preserve" text-anchor="middle" x="94.8" y="-113.77" font-family="Arial" font-size="10.00">1</text>
 </g>
 <!-- crew -->
 <g id="node3" class="node">
@@ -62,15 +58,11 @@
 <g id="edge7" class="edge">
 <title>crew&#45;&gt;crew_membership</title>
 <path fill="none" stroke="#425569" d="M73.49,-58.61C97.05,-50.25 129.4,-38.77 155.05,-29.67"/>
-<text xml:space="preserve" text-anchor="middle" x="142.22" y="-38.8" font-family="Arial" font-size="10.00">0..*</text>
-<text xml:space="preserve" text-anchor="middle" x="86.32" y="-42.49" font-family="Arial" font-size="10.00">1</text>
 </g>
 <!-- crew&#45;&gt;work_order -->
 <g id="edge10" class="edge">
 <title>crew&#45;&gt;work_order</title>
 <path fill="none" stroke="#425569" d="M73.49,-81.14C97.05,-89.5 129.4,-100.98 155.05,-110.08"/>
-<text xml:space="preserve" text-anchor="middle" x="137.13" y="-108.29" font-family="Arial" font-size="10.00">0..*</text>
-<text xml:space="preserve" text-anchor="middle" x="91.41" y="-75.92" font-family="Arial" font-size="10.00">0..1</text>
 </g>
 <!-- employee -->
 <g id="node4" class="node">
@@ -83,8 +75,6 @@
 <g id="edge6" class="edge">
 <title>employee&#45;&gt;crew_membership</title>
 <path fill="none" stroke="#425569" d="M81.26,-14.88C96.6,-14.88 114.58,-14.88 131.72,-14.88"/>
-<text xml:space="preserve" text-anchor="middle" x="115.4" y="-18.98" font-family="Arial" font-size="10.00">0..*</text>
-<text xml:space="preserve" text-anchor="middle" x="97.58" y="-3.77" font-family="Arial" font-size="10.00">1</text>
 </g>
 <!-- operation -->
 <g id="node7" class="node">
@@ -97,8 +87,6 @@
 <g id="edge11" class="edge">
 <title>work_order&#45;&gt;operation</title>
 <path fill="none" stroke="#425569" d="M248.53,-139.61C279.26,-148.71 318.09,-160.21 346.37,-168.59"/>
-<text xml:space="preserve" text-anchor="middle" x="328.57" y="-167.75" font-family="Arial" font-size="10.00">0..*</text>
-<text xml:space="preserve" text-anchor="middle" x="266.33" y="-133.45" font-family="Arial" font-size="10.00">1</text>
 </g>
 <!-- equipment_assignment -->
 <g id="node9" class="node">
@@ -111,8 +99,6 @@
 <g id="edge1" class="edge">
 <title>work_order&#45;&gt;equipment_assignment</title>
 <path fill="none" stroke="#425569" d="M248.53,-110.14C275.18,-102.24 307.91,-92.55 334.59,-84.65"/>
-<text xml:space="preserve" text-anchor="middle" x="321.1" y="-93.08" font-family="Arial" font-size="10.00">0..*</text>
-<text xml:space="preserve" text-anchor="middle" x="262.01" y="-94.71" font-family="Arial" font-size="10.00">1</text>
 </g>
 <!-- downtime -->
 <g id="node12" class="node">
@@ -125,8 +111,6 @@
 <g id="edge5" class="edge">
 <title>work_order&#45;&gt;downtime</title>
 <path fill="none" stroke="#425569" d="M248.53,-124.88C281.52,-124.88 323.83,-124.88 352.43,-124.88"/>
-<text xml:space="preserve" text-anchor="middle" x="336.11" y="-128.98" font-family="Arial" font-size="10.00">0..*</text>
-<text xml:space="preserve" text-anchor="middle" x="264.84" y="-113.77" font-family="Arial" font-size="10.00">1</text>
 </g>
 <!-- material_usage -->
 <g id="node11" class="node">
@@ -139,8 +123,6 @@
 <g id="edge3" class="edge">
 <title>operation&#45;&gt;material_usage</title>
 <path fill="none" stroke="#425569" d="M424.55,-166.62C435.27,-162.39 446.79,-157.36 457,-151.88 478.76,-140.17 501.72,-123.62 517.22,-111.73"/>
-<text xml:space="preserve" text-anchor="middle" x="508.83" y="-124.16" font-family="Arial" font-size="10.00">0..*</text>
-<text xml:space="preserve" text-anchor="middle" x="436.88" y="-150.01" font-family="Arial" font-size="10.00">1</text>
 </g>
 <!-- equipment -->
 <g id="node8" class="node">
@@ -153,8 +135,6 @@
 <g id="edge2" class="edge">
 <title>equipment&#45;&gt;equipment_assignment</title>
 <path fill="none" stroke="#425569" d="M251.98,-69.88C271.38,-69.88 293.63,-69.88 314.28,-69.88"/>
-<text xml:space="preserve" text-anchor="middle" x="297.97" y="-73.98" font-family="Arial" font-size="10.00">0..*</text>
-<text xml:space="preserve" text-anchor="middle" x="268.29" y="-58.77" font-family="Arial" font-size="10.00">1</text>
 </g>
 <!-- material -->
 <g id="node10" class="node">
@@ -167,8 +147,6 @@
 <g id="edge4" class="edge">
 <title>material&#45;&gt;material_usage</title>
 <path fill="none" stroke="#425569" d="M424.15,-28.04C434.98,-32.3 446.65,-37.37 457,-42.88 478.53,-54.34 501.34,-70.44 516.87,-82.08"/>
-<text xml:space="preserve" text-anchor="middle" x="499.23" y="-74.95" font-family="Arial" font-size="10.00">0..*</text>
-<text xml:space="preserve" text-anchor="middle" x="442.12" y="-23.51" font-family="Arial" font-size="10.00">1</text>
 </g>
 </g>
 </svg>

@@ -1,7 +1,7 @@
 digraph G {
 graph [rankdir=LR,bgcolor="white",pad="0.25",nodesep="0.35",ranksep="0.7",fontname="Arial"];
 node [shape=plain,fontname="Arial"];
-edge [fontname="Arial",fontsize=10,color="#425569"];
+edge [fontname="Arial Bold",fontsize=18,fontcolor="#174c40",color="#425569"];
 customer [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD ALIGN="LEFT" BGCOLOR="#dce7ef">Заказчик</TD></TR></TABLE>>];
 well [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD ALIGN="LEFT" BGCOLOR="#dce7ef">Скважина</TD></TR></TABLE>>];
 crew [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD ALIGN="LEFT" BGCOLOR="#dce7ef">Бригада</TD></TR></TABLE>>];
@@ -14,15 +14,15 @@ equipment_assignment [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CE
 material [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD ALIGN="LEFT" BGCOLOR="#dce7ef">Материал</TD></TR></TABLE>>];
 material_usage [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD ALIGN="LEFT" BGCOLOR="#dce7ef">Расход</TD></TR></TABLE>>];
 downtime [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD ALIGN="LEFT" BGCOLOR="#dce7ef">Простой</TD></TR></TABLE>>];
-work_order -> equipment_assignment [arrowhead=none,taillabel="1",headlabel="0..*",labeldistance=1.8];
-equipment -> equipment_assignment [arrowhead=none,taillabel="1",headlabel="0..*",labeldistance=1.8];
-operation -> material_usage [arrowhead=none,taillabel="1",headlabel="0..*",labeldistance=1.8];
-material -> material_usage [arrowhead=none,taillabel="1",headlabel="0..*",labeldistance=1.8];
-work_order -> downtime [arrowhead=none,taillabel="1",headlabel="0..*",labeldistance=1.8];
-employee -> crew_membership [arrowhead=none,taillabel="1",headlabel="0..*",labeldistance=1.8];
-crew -> crew_membership [arrowhead=none,taillabel="1",headlabel="0..*",labeldistance=1.8];
-customer -> work_order [arrowhead=none,taillabel="1",headlabel="0..*",labeldistance=1.8];
-well -> work_order [arrowhead=none,taillabel="1",headlabel="0..*",labeldistance=1.8];
-crew -> work_order [arrowhead=none,taillabel="0..1",headlabel="0..*",labeldistance=1.8];
-work_order -> operation [arrowhead=none,taillabel="1",headlabel="0..*",labeldistance=1.8];
+work_order -> equipment_assignment [arrowhead=none];
+equipment -> equipment_assignment [arrowhead=none];
+operation -> material_usage [arrowhead=none];
+material -> material_usage [arrowhead=none];
+work_order -> downtime [arrowhead=none];
+employee -> crew_membership [arrowhead=none];
+crew -> crew_membership [arrowhead=none];
+customer -> work_order [arrowhead=none];
+well -> work_order [arrowhead=none];
+crew -> work_order [arrowhead=none];
+work_order -> operation [arrowhead=none];
 }

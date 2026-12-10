@@ -1,7 +1,7 @@
 digraph G {
 graph [rankdir=LR,bgcolor="white",pad="0.25",nodesep="0.35",ranksep="0.7",fontname="Arial"];
 node [shape=plain,fontname="Arial"];
-edge [fontname="Arial",fontsize=10,color="#425569"];
+edge [fontname="Arial Bold",fontsize=18,fontcolor="#174c40",color="#425569"];
 customer [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD ALIGN="LEFT" BGCOLOR="#dce7ef">Заказчик / customer</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">id PK !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">code !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">name !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">contact_email ?</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">active !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">AK: (code)</TD></TR></TABLE>>];
 well [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD ALIGN="LEFT" BGCOLOR="#dce7ef">Скважина / well</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">id PK !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">code !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">field_name !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">pad_number !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">well_number !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">depth_m !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">trajectory !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">active !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">AK: (code)</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">AK: (field_name, pad_number, well_number)</TD></TR></TABLE>>];
 crew [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD ALIGN="LEFT" BGCOLOR="#dce7ef">Бригада / crew</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">id PK !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">code !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">name !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">specialization !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">active_from !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">active_to ?</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">AK: (code)</TD></TR></TABLE>>];
@@ -14,15 +14,15 @@ equipment_assignment [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CE
 material [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD ALIGN="LEFT" BGCOLOR="#dce7ef">Материал / material</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">id PK !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">code !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">name !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">category !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">unit !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">active !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">AK: (code)</TD></TR></TABLE>>];
 material_usage [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD ALIGN="LEFT" BGCOLOR="#dce7ef">Расход / material_usage</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">id PK !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">operation_id FK !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">material_id FK !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">recorded_at !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">quantity !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">unit_price !</TD></TR></TABLE>>];
 downtime [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD ALIGN="LEFT" BGCOLOR="#dce7ef">Простой / downtime</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">id PK !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">work_order_id FK !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">started_at !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">ended_at ?</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">reason !</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">comment !</TD></TR></TABLE>>];
-work_order -> equipment_assignment [arrowhead=none,taillabel="1",headlabel="0..*",labeldistance=1.8];
-equipment -> equipment_assignment [arrowhead=none,taillabel="1",headlabel="0..*",labeldistance=1.8];
-operation -> material_usage [arrowhead=none,taillabel="1",headlabel="0..*",labeldistance=1.8];
-material -> material_usage [arrowhead=none,taillabel="1",headlabel="0..*",labeldistance=1.8];
-work_order -> downtime [arrowhead=none,taillabel="1",headlabel="0..*",labeldistance=1.8];
-employee -> crew_membership [arrowhead=none,taillabel="1",headlabel="0..*",labeldistance=1.8];
-crew -> crew_membership [arrowhead=none,taillabel="1",headlabel="0..*",labeldistance=1.8];
-customer -> work_order [arrowhead=none,taillabel="1",headlabel="0..*",labeldistance=1.8];
-well -> work_order [arrowhead=none,taillabel="1",headlabel="0..*",labeldistance=1.8];
-crew -> work_order [arrowhead=none,taillabel="0..1",headlabel="0..*",labeldistance=1.8];
-work_order -> operation [arrowhead=none,taillabel="1",headlabel="0..*",labeldistance=1.8];
+work_order -> equipment_assignment [label="1 : 0..*", arrowsize=0.7];
+equipment -> equipment_assignment [label="1 : 0..*", arrowsize=0.7];
+operation -> material_usage [label="1 : 0..*", arrowsize=0.7];
+material -> material_usage [label="1 : 0..*", arrowsize=0.7];
+work_order -> downtime [label="1 : 0..*", arrowsize=0.7];
+employee -> crew_membership [label="1 : 0..*", arrowsize=0.7];
+crew -> crew_membership [label="1 : 0..*", arrowsize=0.7];
+customer -> work_order [label="1 : 0..*", arrowsize=0.7];
+well -> work_order [label="1 : 0..*", arrowsize=0.7];
+crew -> work_order [label="0..1 : 0..*", arrowsize=0.7];
+work_order -> operation [label="1 : 0..*", arrowsize=0.7];
 }

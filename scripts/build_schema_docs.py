@@ -111,8 +111,15 @@ sql('\n'.join(comments))
 directory=ROOT/'docs/models';directory.mkdir(exist_ok=True)
 groups={'physical_work':['customer','well','crew','work_order','operation','downtime'],'physical_resources':['employee','crew_membership','crew','equipment','equipment_assignment','material','material_usage','operation','work_order']}
 
+def relationship(parent, child, mode, nullable):
+    if mode == 'conceptual':
+        return f'{parent} -> {child} [arrowhead=none];'
+    parent_count = '0..1' if nullable else '1'
+    return f'{parent} -> {child} [label="{parent_count} : 0..*", arrowsize=0.7];'
+
+
 def diagram(mode,selected):
-    dot=['digraph G {','graph [rankdir=LR,bgcolor="white",pad="0.25",nodesep="0.35",ranksep="0.7",fontname="Arial"];','node [shape=plain,fontname="Arial"];','edge [fontname="Arial",fontsize=10,color="#425569"];']
+    dot=['digraph G {','graph [rankdir=LR,bgcolor="white",pad="0.25",nodesep="0.35",ranksep="0.7",fontname="Arial"];','node [shape=plain,fontname="Arial"];','edge [fontname="Arial Bold",fontsize=18,fontcolor="#174c40",color="#425569"];']
     for name in selected:
         if mode=='conceptual':rows=[names[name]]
         elif mode.startswith('logical'):
@@ -127,7 +134,7 @@ def diagram(mode,selected):
     for f in fks:
         if f['child'] in selected and f['parent'] in selected:
             nullable=next(c['is_nullable'] for c in tables[f['child']] if c['column_name']==f['column_name'])=='YES'
-            dot.append(f'{f["parent"]} -> {f["child"]} [arrowhead=none,taillabel="'+('0..1' if nullable else '1')+'",headlabel="0..*",labeldistance=1.8];')
+            dot.append(relationship(f['parent'], f['child'], mode, nullable))
     dot.append('}')
     p=directory/(mode+'.dot');p.write_text('\n'.join(dot))
     for fmt in ['svg','png']:

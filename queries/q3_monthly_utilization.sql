@@ -9,8 +9,8 @@ WITH months AS (
 ), periods AS (
  SELECT c.id,c.code,m.month_start,greatest(m.month_start,c.active_from) AS t1,
  least(m.month_end,coalesce(c.active_to,m.month_end)) AS t2
- FROM operational.crew c CROSS JOIN months m
- WHERE c.active_from<m.month_end AND coalesce(c.active_to,m.month_end)>m.month_start
+ FROM operational.crew c
+ JOIN months m ON c.active_from<m.month_end AND coalesce(c.active_to,m.month_end)>m.month_start
 )
 SELECT p.code,(p.month_start AT TIME ZONE 'Asia/Yekaterinburg')::date AS month_start,
  round(coalesce(busy.seconds,0)/3600,2) AS occupied_hours,

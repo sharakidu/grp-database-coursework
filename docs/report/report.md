@@ -235,14 +235,14 @@ SELECT w.number, c.name AS customer, s.code AS well, b.name AS crew,
 
 ### 4.2 Свободные ресурсы Q2
 
-Период примера — 05.10.2026 00:00–06.10.2026 00:00 UTC+5. Коррелированный NOT EXISTS проверяет отсутствие пересечения. До начала работы учитывается действующий резерв, после начала — фактический интервал. Освобождение резерва не отменяет записанный факт. Открытый факт блокирует все более поздние назначения до уточнения окончания. Совпадающие границы окончания и начала разрешены. Границы period_from и period_to имеют независимые значения по умолчанию: переданный пользователем параметр не перезаписывается.
+Период примера — 05.10.2026 00:00–06.10.2026 00:00 UTC+5. CTE params строит один допустимый диапазон поиска. Коррелированный NOT EXISTS проверяет отсутствие пересечения. До начала работы учитывается действующий резерв, после начала — фактический интервал. Освобождение резерва не отменяет записанный факт. Открытый факт блокирует все более поздние назначения до уточнения окончания. Совпадающие границы окончания и начала разрешены. Границы period_from и period_to имеют независимые значения по умолчанию: переданный пользователем параметр не перезаписывается.
 
 ```sql
- WHERE e.available AND p.t2>p.t1 AND NOT EXISTS (
+ WHERE e.available AND (SELECT period FROM params) IS NOT NULL AND NOT EXISTS (
   SELECT 1 FROM operational.equipment_assignment a
   WHERE a.equipment_id=e.id
-    AND ((a.actual_start IS NULL AND NOT a.released AND tstzrange(a.reserved_start,a.reserved_end,'[)') && tstzrange(p.t1,p.t2,'[)'))
-     OR (a.actual_start IS NOT NULL AND tstzrange(a.actual_start,a.actual_end,'[)') && tstzrange(p.t1,p.t2,'[)')))
+    AND ((a.actual_start IS NULL AND NOT a.released AND tstzrange(a.reserved_start,a.reserved_end,'[)') && (SELECT period FROM params))
+     OR (a.actual_start IS NOT NULL AND tstzrange(a.actual_start,a.actual_end,'[)') && (SELECT period FROM params)))
 ```
 | Вид ресурса | ID | Код |
 |---|---|---|
@@ -255,7 +255,7 @@ SELECT w.number, c.name AS customer, s.code AS well, b.name AS crew,
 
 ### 4.3 Помесячная занятость и простои Q3
 
-CTE строит календарные месяцы в Asia/Yekaterinburg. Каждый интервал обрезается границами месяца и датой среза. Занятость делится на календарное время существования бригады; простой — на время исполнения. Длительность операции включает остановки внутри неё, поэтому её нельзя считать чистым производственным временем.
+CTE строит календарные месяцы в Asia/Yekaterinburg. JOIN сопоставляет бригаду с месяцами, в которых она действовала. Каждый интервал обрезается границами месяца и датой среза. Занятость делится на календарное время существования бригады; простой — на время исполнения. Длительность операции включает остановки внутри неё, поэтому её нельзя считать чистым производственным временем.
 
 ```sql
 SELECT p.code,(p.month_start AT TIME ZONE 'Asia/Yekaterinburg')::date AS month_start,

@@ -16,7 +16,7 @@ def literal(value):
 
 def intersects(a,b,c,d):return a<(d or datetime.max.replace(tzinfo=TZ)) and c<(b or datetime.max.replace(tzinfo=TZ))
 
-def generate(config,output):
+def generate(config,output, *, standalone=True):
     rng=random.Random(config['seed']);asof=datetime.fromisoformat(config['as_of'])
     if config['crews']!=6 or config['orders_per_crew_month']!=5:
         raise ValueError('Проверенный профиль: 6 бригад и 5 обращений на бригаду в месяц')
@@ -105,7 +105,9 @@ def generate(config,output):
     output.parent.mkdir(parents=True,exist_ok=True)
     rows['material_usage'].sort(key=lambda r:(r['recorded_at'],r['id']))
     with output.open('w') as f:
-        f.write('\\set ON_ERROR_STOP on\nBEGIN;\nSET LOCAL search_path=operational,public;\n')
+        if standalone:
+            f.write('\\set ON_ERROR_STOP on\nBEGIN;\n')
+        f.write('SET LOCAL search_path=operational,public;\n')
         for table,data in rows.items():
             if not data:continue
             cols=list(data[0])
@@ -113,9 +115,15 @@ def generate(config,output):
                 f.write(f'INSERT INTO {table} ({",".join(cols)}) VALUES\n')
                 f.write(',\n'.join('('+','.join(literal(r[c]) for c in cols)+')' for r in data[start:start+200])+';\n')
             f.write(f"SELECT setval(pg_get_serial_sequence('{table}','id'),(SELECT max(id) FROM {table}));\n")
-        f.write('COMMIT;\nANALYZE;\n')
+        if standalone:
+            f.write('COMMIT;\nANALYZE;\n')
     summary={'config':config,'rows':{k:len(v) for k,v in rows.items()},'statuses':{s:sum(r['status']==s for r in rows['work_order']) for s in sorted({r['status'] for r in rows['work_order']})}}
     (output.parent/'manifest.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2)+'\n');print(json.dumps(summary,ensure_ascii=False,indent=2));return rows
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--config',type=Path,default=ROOT/'data/generation_config.json');p.add_argument('--output',type=Path,default=ROOT/'data/generated/seed.sql');a=p.parse_args();generate(json.loads(a.config.read_text()),a.output)
+    p=argparse.ArgumentParser()
+    p.add_argument('--config',type=Path,default=ROOT/'data/generation_config.json')
+    p.add_argument('--output',type=Path,default=ROOT/'data/generated/seed.sql')
+    p.add_argument('--within-transaction',action='store_true',help='Подготовить данные для уже открытой транзакции')
+    a=p.parse_args()
+    generate(json.loads(a.config.read_text()),a.output,standalone=not a.within_transaction)

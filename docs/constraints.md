@@ -228,10 +228,6 @@
 
 `PRIMARY KEY (id)`
 
-## equipment_assignment / assignment_finite_rate
-
-`CHECK ((hourly_rate <> 'NaN'::numeric))`
-
 ## equipment_assignment / equipment_assignment_check
 
 `CHECK ((reserved_end > reserved_start))`
@@ -254,7 +250,7 @@
 
 ## equipment_assignment / equipment_assignment_hourly_rate_check
 
-`CHECK ((hourly_rate >= (0)::numeric))`
+`CHECK (hourly_rate >= 0 AND hourly_rate <> 'NaN'::numeric)`
 
 ## equipment_assignment / equipment_assignment_hourly_rate_not_null
 
@@ -290,11 +286,7 @@
 
 ## equipment_assignment / equipment_calendar
 
-`EXCLUDE USING gist (equipment_id WITH =, (
-CASE
-    WHEN (actual_start IS NOT NULL) THEN tstzrange(actual_start, actual_end, '[)'::text)
-    ELSE tstzrange(reserved_start, reserved_end, '[)'::text)
-END) WITH &&) WHERE (((actual_start IS NOT NULL) OR (NOT released))) DEFERRABLE`
+`EXCLUDE USING gist (equipment_id WITH =, operational.effective_calendar_period(actual_start, actual_end, reserved_start, reserved_end, NOT released) WITH &&) WHERE (actual_start IS NOT NULL OR NOT released) DEFERRABLE`
 
 ## equipment_assignment / order_integrity
 
@@ -366,7 +358,7 @@ END) WITH &&) WHERE (((actual_start IS NOT NULL) OR (NOT released))) DEFERRABLE`
 
 ## material_usage / material_usage_quantity_check
 
-`CHECK ((quantity > (0)::numeric))`
+`CHECK (quantity > 0 AND quantity <> 'NaN'::numeric)`
 
 ## material_usage / material_usage_quantity_not_null
 
@@ -378,7 +370,7 @@ END) WITH &&) WHERE (((actual_start IS NOT NULL) OR (NOT released))) DEFERRABLE`
 
 ## material_usage / material_usage_unit_price_check
 
-`CHECK ((unit_price >= (0)::numeric))`
+`CHECK (unit_price >= 0 AND unit_price <> 'NaN'::numeric)`
 
 ## material_usage / material_usage_unit_price_not_null
 
@@ -388,10 +380,6 @@ END) WITH &&) WHERE (((actual_start IS NOT NULL) OR (NOT released))) DEFERRABLE`
 
 `TRIGGER DEFERRABLE INITIALLY DEFERRED`
 
-## material_usage / usage_finite_values
-
-`CHECK (((quantity <> 'NaN'::numeric) AND (unit_price <> 'NaN'::numeric)))`
-
 ## operation / operation_check
 
 `CHECK ((planned_end > planned_start))`
@@ -400,29 +388,13 @@ END) WITH &&) WHERE (((actual_start IS NOT NULL) OR (NOT released))) DEFERRABLE`
 
 `CHECK ((actual_end > actual_start))`
 
-## operation / operation_check2
+## operation / operation_execution_state
 
-`CHECK (((actual_end IS NULL) OR (actual_start IS NOT NULL)))`
-
-## operation / operation_check3
-
-`CHECK (((status <> 'completed'::text) OR ((actual_start IS NOT NULL) AND (actual_end IS NOT NULL))))`
-
-## operation / operation_check4
-
-`CHECK (((status <> 'running'::text) OR ((actual_start IS NOT NULL) AND (actual_end IS NULL))))`
-
-## operation / operation_check5
-
-`CHECK (((status <> ALL (ARRAY['planned'::text, 'skipped'::text])) OR ((actual_start IS NULL) AND (actual_end IS NULL))))`
-
-## operation / operation_finite_parameters
-
-`CHECK ((((fluid_m3 IS NULL) OR (fluid_m3 <> 'NaN'::numeric)) AND ((max_pressure_mpa IS NULL) OR (max_pressure_mpa <> 'NaN'::numeric))))`
+`CHECK ( CASE status WHEN 'completed' THEN actual_start IS NOT NULL AND actual_end IS NOT NULL WHEN 'running' THEN actual_start IS NOT NULL AND actual_end IS NULL ELSE actual_start IS NULL AND actual_end IS NULL END )`
 
 ## operation / operation_fluid_m3_check
 
-`CHECK ((fluid_m3 >= (0)::numeric))`
+`CHECK (fluid_m3 >= 0 AND fluid_m3 <> 'NaN'::numeric)`
 
 ## operation / operation_id_not_null
 
@@ -430,7 +402,7 @@ END) WITH &&) WHERE (((actual_start IS NOT NULL) OR (NOT released))) DEFERRABLE`
 
 ## operation / operation_max_pressure_mpa_check
 
-`CHECK ((max_pressure_mpa >= (0)::numeric))`
+`CHECK (max_pressure_mpa >= 0 AND max_pressure_mpa <> 'NaN'::numeric)`
 
 ## operation / operation_operation_type_check
 
@@ -502,7 +474,7 @@ END) WITH &&) WHERE (((actual_start IS NOT NULL) OR (NOT released))) DEFERRABLE`
 
 ## well / well_depth_m_check
 
-`CHECK ((depth_m > (0)::numeric))`
+`CHECK (depth_m > 0 AND depth_m <> 'NaN'::numeric)`
 
 ## well / well_depth_m_not_null
 
@@ -515,10 +487,6 @@ END) WITH &&) WHERE (((actual_start IS NOT NULL) OR (NOT released))) DEFERRABLE`
 ## well / well_field_name_pad_number_well_number_key
 
 `UNIQUE (field_name, pad_number, well_number)`
-
-## well / well_finite_depth
-
-`CHECK ((depth_m <> 'NaN'::numeric))`
 
 ## well / well_id_not_null
 
@@ -546,95 +514,19 @@ END) WITH &&) WHERE (((actual_start IS NOT NULL) OR (NOT released))) DEFERRABLE`
 
 ## work_order / crew_calendar
 
-`EXCLUDE USING gist (crew_id WITH =, (
-CASE
-    WHEN (occupied_start IS NOT NULL) THEN tstzrange(occupied_start, occupied_end, '[)'::text)
-    ELSE tstzrange(reserved_start, reserved_end, '[)'::text)
-END) WITH &&) WHERE (((crew_id IS NOT NULL) AND ((occupied_start IS NOT NULL) OR (status = 'planned'::text)))) DEFERRABLE`
+`EXCLUDE USING gist (crew_id WITH =, operational.effective_calendar_period(occupied_start, occupied_end, reserved_start, reserved_end, status = 'planned') WITH &&) WHERE (crew_id IS NOT NULL AND (occupied_start IS NOT NULL OR status = 'planned')) DEFERRABLE`
 
 ## work_order / order_integrity
 
 `TRIGGER DEFERRABLE INITIALLY DEFERRED`
 
-## work_order / work_order_check
+## work_order / work_order_acceptance
 
-`CHECK (((baseline_end IS NULL) OR (baseline_end > registered_at)))`
+`CHECK ( CASE WHEN status = 'accepted' THEN accepted_at IS NOT NULL AND accepted_at >= actual_end AND acceptance_number IS NOT NULL AND btrim(acceptance_number) <> '' AND material_confirmed ELSE accepted_at IS NULL AND acceptance_number IS NULL END )`
 
-## work_order / work_order_check1
+## work_order / work_order_baseline_after_registration
 
-`CHECK ((planned_end > planned_start))`
-
-## work_order / work_order_check10
-
-`CHECK (((actual_start IS NULL) OR ((registered_at <= actual_start) AND (occupied_start <= actual_start))))`
-
-## work_order / work_order_check11
-
-`CHECK (((actual_end IS NULL) OR ((occupied_end IS NOT NULL) AND (occupied_end >= actual_end))))`
-
-## work_order / work_order_check12
-
-`CHECK (((planned_start IS NULL) OR ((registered_at <= planned_start) AND (reserved_start <= planned_start) AND (reserved_end >= planned_end))))`
-
-## work_order / work_order_check13
-
-`CHECK (((status <> ALL (ARRAY['planned'::text, 'in_progress'::text, 'paused'::text, 'completed'::text, 'accepted'::text, 'terminated'::text])) OR ((crew_id IS NOT NULL) AND (planned_start IS NOT NULL) AND (reserved_start IS NOT NULL) AND (baseline_end IS NOT NULL))))`
-
-## work_order / work_order_check14
-
-`CHECK (((status <> ALL (ARRAY['in_progress'::text, 'paused'::text, 'completed'::text, 'accepted'::text, 'terminated'::text])) OR (actual_start IS NOT NULL)))`
-
-## work_order / work_order_check15
-
-`CHECK (((status <> ALL (ARRAY['completed'::text, 'accepted'::text, 'terminated'::text])) OR (actual_end IS NOT NULL)))`
-
-## work_order / work_order_check16
-
-`CHECK (((status <> ALL (ARRAY['in_progress'::text, 'paused'::text])) OR ((actual_end IS NULL) AND (occupied_end IS NULL))))`
-
-## work_order / work_order_check17
-
-`CHECK (((status <> ALL (ARRAY['new'::text, 'approved'::text, 'planned'::text, 'cancelled'::text])) OR (actual_start IS NULL)))`
-
-## work_order / work_order_check18
-
-`CHECK (((status = 'accepted'::text) OR ((accepted_at IS NULL) AND (acceptance_number IS NULL))))`
-
-## work_order / work_order_check19
-
-`CHECK (((status <> 'accepted'::text) OR ((accepted_at IS NOT NULL) AND (acceptance_number IS NOT NULL) AND (length(btrim(acceptance_number)) > 0) AND (actual_end IS NOT NULL) AND (accepted_at >= actual_end) AND material_confirmed)))`
-
-## work_order / work_order_check2
-
-`CHECK ((reserved_end > reserved_start))`
-
-## work_order / work_order_check3
-
-`CHECK ((actual_end > actual_start))`
-
-## work_order / work_order_check4
-
-`CHECK ((occupied_end > occupied_start))`
-
-## work_order / work_order_check5
-
-`CHECK (((planned_start IS NULL) = (planned_end IS NULL)))`
-
-## work_order / work_order_check6
-
-`CHECK (((reserved_start IS NULL) = (reserved_end IS NULL)))`
-
-## work_order / work_order_check7
-
-`CHECK (((actual_end IS NULL) OR (actual_start IS NOT NULL)))`
-
-## work_order / work_order_check8
-
-`CHECK (((occupied_end IS NULL) OR (occupied_start IS NOT NULL)))`
-
-## work_order / work_order_check9
-
-`CHECK (((actual_start IS NULL) OR (occupied_start IS NOT NULL)))`
+`CHECK (baseline_end > registered_at)`
 
 ## work_order / work_order_crew_id_fkey
 
@@ -647,6 +539,14 @@ END) WITH &&) WHERE (((crew_id IS NOT NULL) AND ((occupied_start IS NOT NULL) OR
 ## work_order / work_order_customer_id_not_null
 
 `NOT NULL customer_id`
+
+## work_order / work_order_execution_state
+
+`CHECK ( CASE WHEN status IN ('completed','accepted','terminated') THEN actual_start IS NOT NULL AND actual_end IS NOT NULL WHEN status IN ('in_progress','paused') THEN actual_start IS NOT NULL AND actual_end IS NULL AND occupied_end IS NULL ELSE actual_start IS NULL AND actual_end IS NULL END )`
+
+## work_order / work_order_execution_window
+
+`CHECK ( (actual_start IS NULL OR ( registered_at <= actual_start AND occupied_start IS NOT NULL AND occupied_start <= actual_start )) AND (actual_end IS NULL OR ( actual_end > actual_start AND occupied_end IS NOT NULL AND actual_end <= occupied_end )) )`
 
 ## work_order / work_order_id_not_null
 
@@ -664,9 +564,21 @@ END) WITH &&) WHERE (((crew_id IS NOT NULL) AND ((occupied_start IS NOT NULL) OR
 
 `NOT NULL number`
 
+## work_order / work_order_occupation_period
+
+`CHECK ( occupied_end IS NULL OR (occupied_start IS NOT NULL AND occupied_end > occupied_start) )`
+
 ## work_order / work_order_pkey
 
 `PRIMARY KEY (id)`
+
+## work_order / work_order_plan_period
+
+`CHECK ( CASE WHEN planned_start IS NULL THEN planned_end IS NULL ELSE planned_end IS NOT NULL AND planned_end > planned_start END )`
+
+## work_order / work_order_plan_within_reservation
+
+`CHECK ( planned_start IS NULL OR ( registered_at <= planned_start AND reserved_start <= planned_start AND planned_end <= reserved_end ) )`
 
 ## work_order / work_order_priority_check
 
@@ -683,6 +595,14 @@ END) WITH &&) WHERE (((crew_id IS NOT NULL) AND ((occupied_start IS NOT NULL) OR
 ## work_order / work_order_registered_at_not_null
 
 `NOT NULL registered_at`
+
+## work_order / work_order_reservation_period
+
+`CHECK ( CASE WHEN reserved_start IS NULL THEN reserved_end IS NULL ELSE reserved_end IS NOT NULL AND reserved_end > reserved_start END )`
+
+## work_order / work_order_schedule_required
+
+`CHECK ( status IN ('new','approved','cancelled') OR ( crew_id IS NOT NULL AND baseline_end IS NOT NULL AND planned_start IS NOT NULL AND reserved_start IS NOT NULL ) )`
 
 ## work_order / work_order_status_check
 

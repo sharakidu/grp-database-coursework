@@ -1,3 +1,4 @@
+-- Квартал определяется датой приёмки. Весь простой и расход наряда относятся к этому кварталу.
 CREATE OR REPLACE VIEW mart.v_well_quarterly AS
 SELECT date_trunc('quarter', f.acceptance_date::timestamp)::date AS quarter_start,
        w.well_id,

@@ -5,7 +5,7 @@ __pycache__/
 .env
 материалы/
 Архив.zip
-/checks/
+/checks/*.json
 /defense/
 /migrations/
 /outputs/

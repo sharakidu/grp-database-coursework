@@ -1,14 +1,7 @@
-\if :{?period_from}
-\else
-\set period_from '2026-10-05 00:00:00+05'
-\endif
-\if :{?period_to}
-\else
-\set period_to '2026-10-06 00:00:00+05'
-\endif
-
 WITH bounds AS (
-    SELECT :'period_from'::timestamptz AS t1, :'period_to'::timestamptz AS t2
+    SELECT
+        coalesce(nullif(current_setting('grp.period_from', true), ''), '2026-10-05 00:00:00+05')::timestamptz AS t1,
+        coalesce(nullif(current_setting('grp.period_to', true), ''), '2026-10-06 00:00:00+05')::timestamptz AS t2
 ), params AS (
     SELECT CASE WHEN t2 > t1 THEN tstzrange(t1, t2, '[)') END AS period
     FROM bounds
@@ -17,16 +10,16 @@ WITH bounds AS (
     FROM operational.work_order w
     WHERE w.crew_id IS NOT NULL
       AND (w.occupied_start IS NOT NULL OR w.status = 'planned')
-      AND (CASE WHEN w.occupied_start IS NOT NULL
-                THEN tstzrange(w.occupied_start, w.occupied_end, '[)')
-                ELSE tstzrange(w.reserved_start, w.reserved_end, '[)') END) && (SELECT period FROM params)
+      AND operational.effective_calendar_period(
+            w.occupied_start, w.occupied_end, w.reserved_start, w.reserved_end, w.status = 'planned'
+          ) && (SELECT period FROM params)
 ), busy_equipment AS (
     SELECT DISTINCT a.equipment_id
     FROM operational.equipment_assignment a
     WHERE (a.actual_start IS NOT NULL OR NOT a.released)
-      AND (CASE WHEN a.actual_start IS NOT NULL
-                THEN tstzrange(a.actual_start, a.actual_end, '[)')
-                ELSE tstzrange(a.reserved_start, a.reserved_end, '[)') END) && (SELECT period FROM params)
+      AND operational.effective_calendar_period(
+            a.actual_start, a.actual_end, a.reserved_start, a.reserved_end, NOT a.released
+          ) && (SELECT period FROM params)
 )
 SELECT 'crew'::text AS resource_type, c.id, c.code
 FROM operational.crew c

@@ -1,5 +1,8 @@
 \set ON_ERROR_STOP on
+\if :{?grp_installing}
+\else
 BEGIN ISOLATION LEVEL REPEATABLE READ;
+\endif
 -- Полная пересборка из истории: ключи назначаются детерминированным порядком.
 TRUNCATE mart.fact_work_order,mart.dim_crew,mart.dim_well,mart.dim_date RESTART IDENTITY;
 INSERT INTO mart.dim_well(well_id,code,field_name,pad_number,well_number)
@@ -17,33 +20,27 @@ WITH boundaries AS (
  SELECT id AS crew_id,active_from AS t FROM operational.crew
  UNION SELECT crew_id,valid_from FROM operational.crew_membership
  UNION SELECT crew_id,valid_to FROM operational.crew_membership WHERE valid_to IS NOT NULL
-), timeline AS (
- SELECT b.crew_id,b.t,lead(b.t) OVER(PARTITION BY b.crew_id ORDER BY b.t) AS next_t
- FROM boundaries b JOIN operational.crew c ON c.id=b.crew_id
- WHERE b.t>=c.active_from AND (c.active_to IS NULL OR b.t<c.active_to)
 ), snapshots AS (
- SELECT t.*,c.code,least(t.next_t,c.active_to) AS ends,
-  team.headcount,team.foreman_id,team.foreman
- FROM timeline t JOIN operational.crew c ON c.id=t.crew_id
- LEFT JOIN LATERAL (
-  SELECT count(*)::integer AS headcount,
-   max(e.id) FILTER(WHERE m.role='foreman') AS foreman_id,
-   max(e.full_name) FILTER(WHERE m.role='foreman') AS foreman
-  FROM operational.crew_membership m JOIN operational.employee e ON e.id=m.employee_id
-  WHERE m.crew_id=t.crew_id AND tstzrange(m.valid_from,m.valid_to,'[)') @> t.t
- ) team ON true
+ SELECT b.crew_id,b.t,c.code,c.active_to,
+  team.headcount::integer AS headcount,team.foreman_id,team.foreman
+ FROM boundaries b JOIN operational.crew c ON c.id=b.crew_id
+ JOIN LATERAL operational.crew_snapshot(b.crew_id,b.t) team ON true
+ WHERE b.t>=c.active_from AND (c.active_to IS NULL OR b.t<c.active_to)
 ), changes AS (
- SELECT s.*,CASE WHEN row_number() OVER w=1 OR
-   lag(headcount) OVER w IS DISTINCT FROM headcount OR
-   lag(foreman_id) OVER w IS DISTINCT FROM foreman_id THEN 1 ELSE 0 END AS changed
- FROM snapshots s WINDOW w AS(PARTITION BY crew_id ORDER BY t)
-), grouped AS (
- SELECT c.*,sum(changed) OVER(PARTITION BY crew_id ORDER BY t) AS grp FROM changes c
+ SELECT s.*,lag(headcount) OVER history AS previous_headcount,
+            lag(foreman_id) OVER history AS previous_foreman_id
+ FROM snapshots s WINDOW history AS(PARTITION BY crew_id ORDER BY t)
+), versions AS (
+ -- Первый снимок и изменения начинают версию. Её конец задаёт следующая версия или закрытие бригады.
+ SELECT crew_id,code,foreman_id,foreman,headcount,t AS valid_from,
+        least(lead(t) OVER (PARTITION BY crew_id ORDER BY t),active_to) AS valid_to
+ FROM changes
+ WHERE headcount IS DISTINCT FROM previous_headcount
+    OR foreman_id IS DISTINCT FROM previous_foreman_id
 )
 INSERT INTO mart.dim_crew(crew_id,code,foreman_employee_id,foreman_name,headcount,valid_from,valid_to)
-SELECT crew_id,max(code),max(foreman_id),max(foreman),max(headcount),min(t),
- CASE WHEN bool_or(ends IS NULL) THEN NULL ELSE max(ends) END
-FROM grouped GROUP BY crew_id,grp ORDER BY crew_id,min(t);
+SELECT crew_id,code,foreman_id,foreman,headcount,valid_from,valid_to
+FROM versions ORDER BY crew_id,valid_from;
 
 WITH costs AS (
  SELECT o.work_order_id,sum(u.quantity*u.unit_price) AS amount
@@ -74,4 +71,7 @@ DO $$ BEGIN
   RAISE EXCEPTION 'Неполный набор фактов витрины на снимке источника' USING ERRCODE='23514';
  END IF;
 END $$;
+\if :{?grp_installing}
+\else
 COMMIT;
+\endif

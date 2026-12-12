@@ -1,23 +1,23 @@
 # Словарь данных
 
-Сформирован по созданной схеме. NULL означает отсутствие значения; единицы указаны в назначении полей.
+Сформирован по созданной схеме. NULL означает отсутствие значения. Единицы указаны в назначении полей.
 
 ## Заказчик — customer
 
 | Поле | Тип PostgreSQL | NULL | Назначение |
 |---|---|---|---|
-| id | bigint | нет | Первичный идентификатор |
-| code | text | нет | Уникальный деловой код |
+| id | smallint | нет | Внутренний номер записи. PostgreSQL присваивает его автоматически |
+| code | text | нет | Уникальный код для поиска и обмена данными |
 | name | text | нет | Наименование |
-| contact_email | text | да | Учебный контактный адрес |
+| contact_email | text | да | Адрес для связи с заказчиком, если он известен |
 | active | boolean | нет | Доступность объекта для нового учёта |
 
 ## Скважина — well
 
 | Поле | Тип PostgreSQL | NULL | Назначение |
 |---|---|---|---|
-| id | bigint | нет | Первичный идентификатор |
-| code | text | нет | Уникальный деловой код |
+| id | smallint | нет | Внутренний номер записи. PostgreSQL присваивает его автоматически |
+| code | text | нет | Уникальный код для поиска и обмена данными |
 | field_name | text | нет | Условное месторождение |
 | pad_number | text | нет | Номер куста |
 | well_number | text | нет | Номер скважины на кусте |
@@ -29,8 +29,8 @@
 
 | Поле | Тип PostgreSQL | NULL | Назначение |
 |---|---|---|---|
-| id | bigint | нет | Первичный идентификатор |
-| code | text | нет | Уникальный деловой код |
+| id | smallint | нет | Внутренний номер записи. PostgreSQL присваивает его автоматически |
+| code | text | нет | Уникальный код для поиска и обмена данными |
 | name | text | нет | Наименование |
 | specialization | text | нет | Специализация бригады |
 | active_from | timestamp with time zone | нет | Начало деятельности бригады |
@@ -40,9 +40,9 @@
 
 | Поле | Тип PostgreSQL | NULL | Назначение |
 |---|---|---|---|
-| id | bigint | нет | Первичный идентификатор |
+| id | smallint | нет | Внутренний номер записи. PostgreSQL присваивает его автоматически |
 | personnel_number | text | нет | Уникальный табельный номер |
-| full_name | text | нет | Синтетическое имя сотрудника |
+| full_name | text | нет | ФИО сотрудника |
 | qualification | text | нет | Квалификационная категория |
 | employed_from | timestamp with time zone | нет | Начало работы в организации |
 | employed_to | timestamp with time zone | да | Окончание работы, NULL — продолжается |
@@ -51,54 +51,54 @@
 
 | Поле | Тип PostgreSQL | NULL | Назначение |
 |---|---|---|---|
-| id | bigint | нет | Первичный идентификатор |
-| employee_id | bigint | нет | Ссылка на сотрудника |
-| crew_id | bigint | нет | Ссылка на бригаду |
-| role | text | нет | Роль сотрудника в бригаде |
+| id | smallint | нет | Внутренний номер записи. PostgreSQL присваивает его автоматически |
+| employee_id | smallint | нет | Ссылка на сотрудника |
+| crew_id | smallint | нет | Ссылка на бригаду |
+| role | text | нет | Роль в бригаде. Значение foreman обозначает бригадира |
 | valid_from | timestamp with time zone | нет | Начало действия участия включительно |
-| valid_to | timestamp with time zone | да | Окончание участия исключительно, NULL — открыто |
+| valid_to | timestamp with time zone | да | С этого момента сотрудник уже не в бригаде. NULL означает открытый период |
 
 ## Заявка-наряд — work_order
 
 | Поле | Тип PostgreSQL | NULL | Назначение |
 |---|---|---|---|
-| id | bigint | нет | Первичный идентификатор |
+| id | smallint | нет | Внутренний номер записи. PostgreSQL присваивает его автоматически |
 | number | text | нет | Уникальный номер наряда |
-| customer_id | bigint | нет | Ссылка на заказчика |
-| well_id | bigint | нет | Ссылка на скважину |
-| crew_id | bigint | да | Ссылка на бригаду |
-| work_type | text | нет | Вид работ: single или multi |
-| reason | text | нет | Основание работ или код причины простоя |
-| priority | smallint | нет | Приоритет 1–3 |
-| status | text | нет | Текущее состояние объекта |
+| customer_id | smallint | нет | Ссылка на заказчика |
+| well_id | smallint | нет | Ссылка на скважину |
+| crew_id | smallint | да | Назначенная бригада. У новой заявки поле может быть пустым |
+| work_type | text | нет | Вид ГРП. В Q5 длительность сравнивается внутри одного вида |
+| reason | text | нет | Основание для проведения работ |
+| priority | smallint | нет | Приоритет заявки. В учебных данных используются значения от 1 до 3 |
+| status | text | нет | Этап наряда. В витрину входят только принятые наряды со статусом accepted |
 | registered_at | timestamp with time zone | нет | Дата регистрации обращения |
-| baseline_end | timestamp with time zone | да | Неизменяемый исходный срок завершения |
-| planned_start | timestamp with time zone | да | Текущее плановое начало исполнения |
-| planned_end | timestamp with time zone | да | Текущее плановое окончание исполнения |
-| reserved_start | timestamp with time zone | да | Начало плановой занятости ресурса |
-| reserved_end | timestamp with time zone | да | Окончание плановой занятости ресурса |
-| actual_start | timestamp with time zone | да | Фактическое начало исполнения |
-| actual_end | timestamp with time zone | да | Фактическое окончание исполнения, NULL — открыто |
-| occupied_start | timestamp with time zone | да | Начало фактической занятости бригады с подготовкой |
-| occupied_end | timestamp with time zone | да | Окончание занятости бригады с завершением выезда |
+| baseline_end | timestamp with time zone | да | Первый согласованный срок. От него считаем просрочку, даже если план изменился |
+| planned_start | timestamp with time zone | да | Когда по текущему плану должны начаться работы |
+| planned_end | timestamp with time zone | да | Когда по текущему плану должны закончиться работы |
+| reserved_start | timestamp with time zone | да | С какого момента ресурс забронирован |
+| reserved_end | timestamp with time zone | да | Когда заканчивается бронь ресурса |
+| actual_start | timestamp with time zone | да | Когда фактически начались работы |
+| actual_end | timestamp with time zone | да | Когда закончились работы. До завершения поле пустое |
+| occupied_start | timestamp with time zone | да | Когда бригада стала занята, включая подготовку |
+| occupied_end | timestamp with time zone | да | Когда бригада освободилась после выезда |
 | accepted_at | timestamp with time zone | да | Дата приёмки результата заказчиком |
-| acceptance_number | text | да | Реквизит условного акта приёмки |
-| material_confirmed | boolean | нет | Расход проверен, отсутствие строк может означать подтверждённый ноль |
+| acceptance_number | text | да | Номер акта приёмки. Для принятого наряда обязателен |
+| material_confirmed | boolean | нет | Расход проверен. Даже если ничего не списали, это нужно подтвердить |
 
 ## Операция — operation
 
 | Поле | Тип PostgreSQL | NULL | Назначение |
 |---|---|---|---|
-| id | bigint | нет | Первичный идентификатор |
-| work_order_id | bigint | нет | Ссылка на заявку-наряд |
+| id | smallint | нет | Внутренний номер записи. PostgreSQL присваивает его автоматически |
+| work_order_id | smallint | нет | Ссылка на заявку-наряд |
 | sequence_no | smallint | нет | Порядок операции внутри наряда |
 | operation_type | text | нет | Код учитываемой операции |
-| stage_no | smallint | да | Номер стадии ГРП, не равен числу операций |
+| stage_no | smallint | да | Номер стадии ГРП. В одной стадии может быть несколько операций |
 | status | text | нет | Текущее состояние объекта |
-| planned_start | timestamp with time zone | нет | Текущее плановое начало исполнения |
-| planned_end | timestamp with time zone | нет | Текущее плановое окончание исполнения |
-| actual_start | timestamp with time zone | да | Фактическое начало исполнения |
-| actual_end | timestamp with time zone | да | Фактическое окончание исполнения, NULL — открыто |
+| planned_start | timestamp with time zone | нет | Когда по текущему плану должны начаться работы |
+| planned_end | timestamp with time zone | нет | Когда по текущему плану должны закончиться работы |
+| actual_start | timestamp with time zone | да | Когда фактически начались работы |
+| actual_end | timestamp with time zone | да | Когда закончились работы. До завершения поле пустое |
 | fluid_m3 | numeric(12,3) | да | Сводный объём жидкости, м³ |
 | max_pressure_mpa | numeric(7,3) | да | Сводное максимальное давление, МПа |
 
@@ -106,9 +106,9 @@
 
 | Поле | Тип PostgreSQL | NULL | Назначение |
 |---|---|---|---|
-| id | bigint | нет | Первичный идентификатор |
+| id | smallint | нет | Внутренний номер записи. PostgreSQL присваивает его автоматически |
 | inventory_number | text | нет | Уникальный инвентарный номер |
-| category | text | нет | Категория оборудования или материала |
+| category | text | нет | Вид техники |
 | model | text | нет | Условная модель агрегата |
 | available | boolean | нет | Текущая доступность для нового назначения |
 
@@ -116,24 +116,24 @@
 
 | Поле | Тип PostgreSQL | NULL | Назначение |
 |---|---|---|---|
-| id | bigint | нет | Первичный идентификатор |
-| work_order_id | bigint | нет | Ссылка на заявку-наряд |
-| equipment_id | bigint | нет | Ссылка на агрегат |
-| reserved_start | timestamp with time zone | нет | Начало плановой занятости ресурса |
-| reserved_end | timestamp with time zone | нет | Окончание плановой занятости ресурса |
-| actual_start | timestamp with time zone | да | Фактическое начало исполнения |
-| actual_end | timestamp with time zone | да | Фактическое окончание исполнения, NULL — открыто |
+| id | smallint | нет | Внутренний номер записи. PostgreSQL присваивает его автоматически |
+| work_order_id | smallint | нет | Ссылка на заявку-наряд |
+| equipment_id | smallint | нет | Ссылка на агрегат |
+| reserved_start | timestamp with time zone | нет | С какого момента ресурс забронирован |
+| reserved_end | timestamp with time zone | нет | Когда заканчивается бронь ресурса |
+| actual_start | timestamp with time zone | да | Когда начали использовать агрегат |
+| actual_end | timestamp with time zone | да | Когда закончили использовать агрегат |
 | hourly_rate | numeric(12,2) | нет | Историческая учётная ставка, руб/ч |
-| released | boolean | нет | Резерв освобождён; отмена не стирает запись |
+| released | boolean | нет | Резерв снят. Фактическое использование техники остаётся в истории |
 
 ## Материал — material
 
 | Поле | Тип PostgreSQL | NULL | Назначение |
 |---|---|---|---|
-| id | bigint | нет | Первичный идентификатор |
-| code | text | нет | Уникальный деловой код |
+| id | smallint | нет | Внутренний номер записи. PostgreSQL присваивает его автоматически |
+| code | text | нет | Уникальный код для поиска и обмена данными |
 | name | text | нет | Наименование |
-| category | text | нет | Категория оборудования или материала |
+| category | text | нет | Группа материалов |
 | unit | text | нет | Базовая единица измерения |
 | active | boolean | нет | Доступность объекта для нового учёта |
 
@@ -141,9 +141,9 @@
 
 | Поле | Тип PostgreSQL | NULL | Назначение |
 |---|---|---|---|
-| id | bigint | нет | Первичный идентификатор |
-| operation_id | bigint | нет | Ссылка на производственную операцию |
-| material_id | bigint | нет | Ссылка на материал |
+| id | smallint | нет | Внутренний номер записи. PostgreSQL присваивает его автоматически |
+| operation_id | smallint | нет | Ссылка на производственную операцию |
+| material_id | smallint | нет | Ссылка на материал |
 | recorded_at | timestamp with time zone | нет | Момент регистрации расхода |
 | quantity | numeric(14,3) | нет | Израсходованное количество в базовой единице |
 | unit_price | numeric(12,2) | нет | Цена единицы при расходе, руб |
@@ -152,9 +152,9 @@
 
 | Поле | Тип PostgreSQL | NULL | Назначение |
 |---|---|---|---|
-| id | bigint | нет | Первичный идентификатор |
-| work_order_id | bigint | нет | Ссылка на заявку-наряд |
+| id | smallint | нет | Внутренний номер записи. PostgreSQL присваивает его автоматически |
+| work_order_id | smallint | нет | Ссылка на заявку-наряд |
 | started_at | timestamp with time zone | нет | Начало простоя включительно |
-| ended_at | timestamp with time zone | да | Окончание простоя исключительно, NULL — открыто |
-| reason | text | нет | Основание работ или код причины простоя |
+| ended_at | timestamp with time zone | да | С этого момента простой закончился. NULL означает, что он продолжается |
+| reason | text | нет | Код причины простоя |
 | comment | text | нет | Пояснение причины простоя |

@@ -8,7 +8,7 @@ SELECT date_trunc('quarter', f.acceptance_date::timestamp)::date AS quarter_star
        sum(f.downtime_hours) AS downtime_hours,
        sum(f.material_cost_rub) AS material_cost_rub
 FROM mart.fact_work_order f
-JOIN mart.dim_well w USING (well_key)
+JOIN mart.dim_well w USING (well_id)
 GROUP BY quarter_start, w.well_id, w.code, w.field_name;
 
 COMMENT ON VIEW mart.v_well_quarterly IS

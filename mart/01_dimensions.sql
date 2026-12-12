@@ -1,20 +1,30 @@
--- Скважина получает ключ витрины. Уникальный well_id связывает её с операционной записью.
+-- Один источник, одна строка на скважину. Достаточно ключа из operational.well.
 CREATE TABLE IF NOT EXISTS mart.dim_well (
- well_key bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
- well_id bigint NOT NULL UNIQUE,
- code text NOT NULL,field_name text NOT NULL,pad_number text NOT NULL,well_number text NOT NULL
+ well_id smallint PRIMARY KEY,
+ code text NOT NULL,
+ field_name text NOT NULL,
+ pad_number text NOT NULL,
+ well_number text NOT NULL
 );
 -- Измерение даты позволяет группировать факты по дню, месяцу и году приёмки.
 CREATE TABLE IF NOT EXISTS mart.dim_date (
- date_key date PRIMARY KEY,year smallint NOT NULL,month smallint NOT NULL,day smallint NOT NULL
+ date_key date PRIMARY KEY,
+ year smallint NOT NULL,
+ month smallint NOT NULL,
+ day smallint NOT NULL
 );
 -- SCD-2 хранит несколько версий одной бригады. Новый ключ crew_key соответствует новому периоду
 -- с изменившейся численностью или бригадиром. Факт ссылается на версию на начало работ.
 CREATE TABLE IF NOT EXISTS mart.dim_crew (
- crew_key bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
- crew_id bigint NOT NULL,code text NOT NULL,foreman_employee_id bigint,foreman_name text,
- headcount integer NOT NULL CHECK(headcount>=0),
- valid_from timestamptz NOT NULL,valid_to timestamptz CHECK(valid_to>valid_from),
- -- В каждый момент для одной бригады действует максимум одна версия.
- EXCLUDE USING gist(crew_id WITH =,tstzrange(valid_from,valid_to,'[)') WITH &&)
+ crew_key smallint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, -- У каждой версии свой ключ.
+ crew_id smallint NOT NULL,          -- При смене бригадира ID бригады остаётся тем же.
+ code text NOT NULL,
+ foreman_employee_id smallint,
+ foreman_name text,
+ headcount integer NOT NULL,
+ -- Загрузка строит соседние интервалы из упорядоченных дат изменений.
+ valid_from timestamptz NOT NULL,
+ valid_to timestamptz NOT NULL,
+ -- PostgreSQL вычисляет флаг по верхней границе. Для открытой версии она равна infinity.
+ is_current boolean GENERATED ALWAYS AS (valid_to = 'infinity'::timestamptz) STORED NOT NULL
 );

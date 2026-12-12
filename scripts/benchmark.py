@@ -40,30 +40,25 @@ def run_benchmark(database, output, config):
     run_sql = partial(sql, database=database)
     as_of = datetime.fromisoformat(config['as_of']).isoformat()
     business_sql = partial(run_sql, pg_options=f'-c grp.as_of={as_of}')
-    result = run_sql('''
-        SELECT crew_id FROM operational.work_order
-        WHERE status='planned' AND reserved_start>='2026-12-01+05' AND reserved_start<'2027-01-01+05'
-        GROUP BY crew_id ORDER BY count(*) DESC,crew_id LIMIT 1
-    ''', tuples=True).stdout.strip()
-    if not result:
-        raise RuntimeError('Нет планов для контрольной выборки активного графика')
-    active_crew = int(result)
+    # Для каждого индекса сравниваем выборку малой и большой доли строк.
     cases = {
-        'ix_operation_time': ('SELECT id,work_order_id FROM operational.operation WHERE actual_start',
-                              '2026-10-15', '2026-10-16'),
-        'ix_active_schedule': (f"SELECT number FROM operational.work_order WHERE crew_id={active_crew} "
-                               "AND status IN ('planned','in_progress','paused') AND reserved_start",
-                               '2026-12-01', '2027-01-01'),
-        'ix_usage_time_brin': ('SELECT sum(quantity*unit_price) FROM operational.material_usage WHERE recorded_at',
-                               '2026-10-15', '2026-10-16'),
+        'ix_operation_time': (
+            "SELECT id, work_order_id FROM operational.operation WHERE actual_start >= '2026-10-15+05' AND actual_start < '2026-10-16+05'",
+            "SELECT id, work_order_id FROM operational.operation WHERE actual_start >= '2025-01-01+05' AND actual_start < '2027-01-01+05'",
+        ),
+        'ix_assignment_rate': (
+            'SELECT equipment_id FROM operational.equipment_assignment WHERE work_order_id = 361 AND hourly_rate >= 1900',
+            'SELECT equipment_id FROM operational.equipment_assignment WHERE work_order_id BETWEEN 1 AND 720 AND hourly_rate >= 1900',
+        ),
+        'ix_usage_time_brin': (
+            "SELECT sum(quantity*unit_price) FROM operational.material_usage WHERE recorded_at >= '2026-10-15+05' AND recorded_at < '2026-10-16+05'",
+            "SELECT sum(quantity*unit_price) FROM operational.material_usage WHERE recorded_at >= '2025-01-01+05' AND recorded_at < '2027-01-01+05'",
+        ),
     }
     index_sql = INDEX_SQL.read_text()
-    definitions = {name: definition for definition, name in
-                   re.findall(r'(CREATE INDEX IF NOT EXISTS (\w+)\b[^;]+;)', index_sql)}
+    definitions = {name: ddl for ddl, name in re.findall(r'(CREATE INDEX (\w+)\b[^;]+;)', index_sql)}
     if definitions.keys() != cases.keys():
         raise RuntimeError('Список индексов в эксперименте не совпадает с DDL')
-    drop = 'DROP INDEX IF EXISTS ' + ','.join('operational.' + name for name in cases) + '; ANALYZE;'
-    run_sql(drop)
     business = []
     for path in sorted((ROOT / 'queries').glob('q*.sql')):
         name, query = path.stem, path.read_text()
@@ -71,21 +66,19 @@ def run_benchmark(database, output, config):
                          'before': measure(business_sql, output, query, name + '_before')})
 
     summary = []
-    for name, (prefix, narrow_start, narrow_end) in cases.items():
-        column = prefix.rsplit(' ', 1)[-1]
-        for variant, start, end in (('narrow', narrow_start, narrow_end), ('wide', '2025-01-01', '2027-01-01')):
-            query = f"{prefix}>='{start}+05' AND {column}<'{end}+05'"
+    for name, queries in cases.items():
+        for variant, query in zip(('narrow', 'wide'), queries):
             label = name if variant == 'narrow' else name + '_wide'
-            run_sql(drop)
             expected = fingerprint(run_sql, query)
             before = measure(run_sql, output, query, label + '_before')
-            run_sql(definitions[name] + 'ANALYZE;')
+            run_sql(definitions[name])
             after = measure(run_sql, output, query, label + '_after')
             if fingerprint(run_sql, query) != expected:
                 raise RuntimeError(f'Ответ запроса с индексом {name} изменился')
             index_bytes = int(run_sql(f"SELECT pg_relation_size('operational.{name}')", tuples=True).stdout)
             summary.append({'index': name, 'variant': variant, 'query': query, 'index_bytes': index_bytes,
                             'runs': {'before': before, 'after': after}, 'same_result': True})
+            run_sql(f'DROP INDEX operational.{name};')
 
     # Служебная таблица находится в одноразовой базе и удаляется вместе с ней.
     run_sql('CREATE SCHEMA benchmark_scratch; '
@@ -113,7 +106,7 @@ def run_benchmark(database, output, config):
     environment['relations'] = json.loads(run_sql('''
         SELECT json_agg(t) FROM (
             SELECT relname,pg_relation_size(oid) AS bytes FROM pg_class
-            WHERE oid IN ('operational.operation'::regclass, 'operational.work_order'::regclass,
+            WHERE oid IN ('operational.operation'::regclass, 'operational.equipment_assignment'::regclass,
                           'operational.material_usage'::regclass)
         ) t
     ''', tuples=True).stdout)

@@ -86,7 +86,7 @@
 <title>customer&#45;&gt;work_order</title>
 <path fill="none" stroke="#425569" d="M210.76,-626.59C264.65,-584.35 340.54,-524.86 400.5,-477.86"/>
 <polygon fill="#425569" stroke="#425569" points="401.8,-479.96 405.79,-473.71 398.77,-476.1 401.8,-479.96"/>
-<text xml:space="preserve" text-anchor="middle" x="345" y="-553.71" font-family="Arial Bold" font-size="18.00" fill="#174c40">1 : 0..*</text>
+<text xml:space="preserve" text-anchor="middle" x="345" y="-553.71" font-family="Arial Bold" font-size="18.00" fill="#174c40">1..1 : 0..*</text>
 </g>
 <!-- well -->
 <g id="node2" class="node">
@@ -120,7 +120,7 @@
 <title>well&#45;&gt;work_order</title>
 <path fill="none" stroke="#425569" d="M283.05,-403C321.74,-403 362.85,-403 398.53,-403"/>
 <polygon fill="#425569" stroke="#425569" points="398.49,-405.45 405.49,-403 398.49,-400.55 398.49,-405.45"/>
-<text xml:space="preserve" text-anchor="middle" x="345" y="-406.9" font-family="Arial Bold" font-size="18.00" fill="#174c40">1 : 0..*</text>
+<text xml:space="preserve" text-anchor="middle" x="345" y="-406.9" font-family="Arial Bold" font-size="18.00" fill="#174c40">1..1 : 0..*</text>
 </g>
 <!-- crew -->
 <g id="node3" class="node">

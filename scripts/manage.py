@@ -1,33 +1,48 @@
 #!/usr/bin/env python3
+"""Команды для установки и проверки учебной базы."""
 import argparse
 import subprocess
 import sys
-from db import DATABASE,ROOT,file,start_postgres,temporary_database
+
+from db import DATABASE, ROOT, file, sql, start_postgres, temporary_database
+from export_results import export_results
 from install import install
+from verify import verify
+
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('command',choices=['setup','queries','mart','verify']);p.add_argument('--reset',action='store_true');a=p.parse_args()
-    if a.reset and a.command != 'setup':
-        p.error('--reset применяется только к setup')
-    if a.command=='setup':
-        start_postgres()
-        install(DATABASE, reset=a.reset)
-        subprocess.run([sys.executable,str(ROOT/'scripts/export_results.py')],check=True)
-        print('Учебная БД готова.')
-    elif a.command=='verify':
-        from verify import verify
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('command', choices=['setup', 'queries', 'mart', 'verify'])
+    parser.add_argument('--reset', action='store_true', help='Пересоздать обе учебные схемы')
+    args = parser.parse_args()
+    if args.reset and args.command != 'setup':
+        parser.error('--reset применяется только к setup')
 
+    if args.command in ('setup', 'verify'):
         start_postgres()
+
+    if args.command == 'setup':
+        install(DATABASE, reset=args.reset)
+        export_results()
+        print(f'Учебная БД {DATABASE} готова.')
+    elif args.command == 'verify':
         with temporary_database('verify') as database:
             manifest = install(database)
+            # Имитируем отставание витрины только в одноразовой базе.
+            sql('DELETE FROM mart.fact_work_order WHERE work_order_id = '
+                '(SELECT min(work_order_id) FROM mart.fact_work_order);', database=database)
+            install(database)
             verify(database, manifest)
-    elif a.command=='mart':
-        print(file(ROOT/'mart/03_load.sql'))
-        print(file(ROOT/'mart/04_reconciliation.sql'))
+    elif args.command == 'mart':
+        print(file(ROOT / 'mart/03_load.sql'))
+        print(file(ROOT / 'mart/04_reconciliation.sql'))
     else:
-        for p in sorted((ROOT/'queries').glob('q*.sql')): print('\n'+p.name+'\n'+file(p))
+        for path in sorted((ROOT / 'queries').glob('q*.sql')):
+            print(path.name, file(path), sep='\n')
 
-if __name__=='__main__':
-    try: main()
-    except (subprocess.CalledProcessError,RuntimeError) as e:
-        print(getattr(e,'stderr',None) or str(e),file=sys.stderr);sys.exit(1)
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (subprocess.CalledProcessError, RuntimeError) as error:
+        sys.exit(getattr(error, 'stderr', None) or str(error))

@@ -1,12 +1,12 @@
 digraph Mart {
 graph [rankdir=TB,bgcolor="white",pad="0.3",nodesep="0.6"];
 node [shape=box,fontname="Arial",style=filled,fillcolor="#e5edf3",margin="0.2"];
-dim_well [label="dim_well\nСкважина"];
-dim_crew [label="dim_crew\nБригада SCD-2\nБригадир и численность"];
-dim_date [label="dim_date\nДата приёмки"];
-fact_work_order [label="fact_work_order\nОдин принятый наряд\nДлительность и простой\nЗадержка и число операций\nСтоимость материалов",fillcolor="#ffffff"];
+dim_well [label="dim_well\nСкважина\nPK well_id"];
+dim_crew [label="dim_crew\nБригада SCD-2\nPK crew_key, исходный crew_id\nБригадир и численность\nvalid_from, valid_to, is_current"];
+dim_date [label="dim_date\nДата приёмки\nPK date_key"];
+fact_work_order [label="fact_work_order\nОдин принятый наряд\nPK work_order_id\nFK well_id, crew_key, acceptance_date\nДлительность и простой\nЗадержка и число операций\nСтоимость материалов",fillcolor="#ffffff"];
 {rank=same; dim_well; dim_crew; dim_date;}
-dim_well -> fact_work_order [label="1 : M"];
-dim_crew -> fact_work_order [label="1 : M"];
-dim_date -> fact_work_order [label="1 : M"];
+dim_well -> fact_work_order [label="1..1 : 0..*"];
+dim_crew -> fact_work_order [label="1..1 : 0..*"];
+dim_date -> fact_work_order [label="1..1 : 0..*"];
 }

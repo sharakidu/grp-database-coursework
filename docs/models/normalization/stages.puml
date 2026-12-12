@@ -1,0 +1,159 @@
+@startuml 00-unf
+!include style.iuml
+title Исходная ведомость  ·  Список в одной ячейке
+class "Ведомость" as Sheet {
+  <b>order_no</b> : text  «PK»
+  customer : text
+  contact_email : text [0..1]
+  <color:#A34416><b>expenses : Списание [0..*]</b></color>
+}
+note right of Sheet
+  **Наряд 2**  ·  CUSTOMER-04
+  Оп. 1   MAT-011   426,999 л × 46,96 ₽
+
+  **Наряд 361**  ·  CUSTOMER-04
+  <color:#A34416>Оп. 2   MAT-025   1 388,761 м³ × 86,44 ₽</color>
+  <color:#A34416>Оп. 2   MAT-025   1 718,239 м³ × 86,11 ₽</color>
+end note
+@enduml
+
+@startuml 01-1nf
+!include style.iuml
+title 1НФ  ·  Одно списание в каждой строке
+class "Строка ведомости" as Line {
+  <b>order_no</b> : text  «PK»
+  <b>line_no</b> : bigint  «PK»
+  <color:#A34416>customer : text</color>
+  <color:#A34416>contact_email : text [0..1]</color>
+  operation_no : smallint
+  material : text
+  unit : text
+  quantity : numeric
+  unit_price : numeric
+}
+note right of Line
+  **Ключ (наряд, строка)**
+  **(2, 1)**        MAT-011   426,999 л × 46,96 ₽
+  **(361, 1)**   MAT-025   1 388,761 м³ × 86,44 ₽
+  **(361, 2)**   MAT-025   1 718,239 м³ × 86,11 ₽
+
+  <color:#A34416>Заказчик и контакт зависят</color>
+  <color:#A34416>только от номера наряда.</color>
+end note
+@enduml
+
+@startuml 02-2nf
+!include style.iuml
+title 2НФ  ·  Заголовок наряда и строки расхода
+class "Наряд" as Order {
+  <b>order_no</b> : text  «PK»
+  customer : text
+  <color:#A34416>contact_email : text [0..1]</color>
+}
+class "Строка расхода" as Line {
+  <b>order_no</b> : text  «PK, FK»
+  <b>line_no</b> : bigint  «PK»
+  operation_no : smallint
+  material : text
+  <color:#A34416>unit : text</color>
+  quantity : numeric
+  unit_price : numeric
+}
+Order "1" -right- "0..*" Line : содержит
+note bottom of Order
+  **Наряды 2 и 361**
+  CUSTOMER-04
+  <color:#A34416>contact4@example.invalid</color>
+  Один контакт в двух заголовках.
+end note
+note bottom of Line
+  **(2, 1)**        MAT-011   426,999 л × 46,96 ₽
+  **(361, 1)**   MAT-025   1 388,761 <color:#A34416>м³</color> × 86,44 ₽
+  **(361, 2)**   MAT-025   1 718,239 <color:#A34416>м³</color> × 86,11 ₽
+end note
+@enduml
+
+@startuml 03-3nf
+!include style.iuml
+title 3НФ  ·  Заказчики и материалы в отдельных таблицах
+class "Заказчик" as Customer {
+  <b>customer</b> : text  «PK»
+  <color:#006C61><b>contact_email</b> : text [0..1]</color>
+}
+class "Наряд" as Order {
+  <b>order_no</b> : text  «PK»
+  customer : text  «FK»
+}
+class "Материал" as Material {
+  <b>material</b> : text  «PK»
+  <color:#006C61><b>unit</b> : text</color>
+}
+class "Строка расхода" as Line {
+  <b>order_no</b> : text  «PK, FK»
+  <b>line_no</b> : bigint  «PK»
+  operation_no : smallint
+  material : text  «FK»
+  quantity : numeric
+  unit_price : numeric
+}
+Customer "1" -right- "0..*" Order : заказывает
+Order "1" -down- "0..*" Line : содержит
+Material "1" -right- "0..*" Line : указан в
+Customer -[hidden]down- Material
+note bottom of Material
+  MAT-011   ·   <color:#006C61>л</color>
+  MAT-025   ·   <color:#006C61>м³</color>
+end note
+note bottom of Line
+  **(2, 1)**        MAT-011   426,999 × 46,96 ₽
+  **(361, 1)**   MAT-025   1 388,761 × 86,44 ₽
+  **(361, 2)**   MAT-025   1 718,239 × 86,11 ₽
+end note
+@enduml
+
+@startuml 04-operational
+!include style.iuml
+skinparam ranksep 95
+title Реальная схема  ·  От заказчика до списания
+class customer {
+  <b>id</b> : smallint  «PK»
+  code : text  «UK»
+  contact_email : text [0..1]
+}
+class work_order {
+  <b>id</b> : smallint  «PK»
+  number : text  «UK»
+  customer_id : smallint  «FK»
+}
+class operation {
+  <b>id</b> : smallint  «PK»
+  work_order_id : smallint  «FK»
+  sequence_no : smallint
+  --
+  {unique (work_order_id, sequence_no)}
+}
+class material {
+  <b>id</b> : smallint  «PK»
+  code : text  «UK»
+  unit : text
+}
+class material_usage {
+  <b>id</b> : smallint  «PK»
+  <color:#006C61><b>operation_id</b> : smallint  «FK»</color>
+  material_id : smallint  «FK»
+  recorded_at : timestamptz
+  {field} quantity : numeric(14,3)
+  {field} unit_price : numeric(12,2)
+}
+customer "1" -right- "0..*" work_order
+work_order "1" -down- "0..*" operation
+operation "1" -down- "0..*" material_usage
+material "1" -right- "0..*" material_usage
+customer -[hidden]down- material
+note left of operation
+  **Наряд 361, операция № 2**
+  <color:#006C61>operation.id = 2583</color>
+  Списания 4906 и 4907
+  ссылаются на эту операцию.
+end note
+@enduml

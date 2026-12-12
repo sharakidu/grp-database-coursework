@@ -163,7 +163,7 @@ diagram('conceptual',list(names));diagram('logical',list(names))
 for key,selected in {
  'logical_orders':['customer','well','crew','work_order'],
  'logical_events':['work_order','operation','downtime'],
- 'logical_resources':['crew','employee','crew_membership','equipment','equipment_assignment'],
+ 'logical_resources':['crew','employee','crew_membership','work_order','equipment','equipment_assignment'],
  'logical_materials':['operation','material','material_usage']
 }.items():diagram(key,selected)
 for k,v in groups.items():diagram(k,v)

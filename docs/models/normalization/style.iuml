@@ -1,0 +1,34 @@
+hide circle
+hide empty methods
+skinparam dpi 192
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam defaultFontColor #203750
+skinparam titleFontSize 21
+skinparam titleFontColor #163550
+skinparam class {
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #DFECF8
+  BorderColor #426486
+  BorderThickness 1.4
+  FontColor #123554
+  FontStyle bold
+  FontSize 18
+  AttributeFontSize 16
+  AttributeFontColor #223B51
+}
+skinparam note {
+  BackgroundColor #F1F7F9
+  BorderColor #93AFBF
+  FontColor #1B3A52
+  FontSize 16
+}
+skinparam ArrowColor #416584
+skinparam ArrowThickness 1.5
+skinparam ArrowFontSize 15
+skinparam ArrowFontColor #153F5E
+skinparam nodesep 42
+skinparam ranksep 48
+skinparam padding 5
